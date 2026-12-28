@@ -28,6 +28,7 @@ If AI was used, confirm below:
 ## Checklist
 
 - [ ] `npm run lint` passes
+- [ ] `npm run format:check` passes
 - [ ] `npm run typecheck` passes
 - [ ] `npm run test:run` passes
 - [ ] `npm run build` succeeds

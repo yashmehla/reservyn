@@ -1,0 +1,100 @@
+name: PR Guard & Contributor Checklist
+
+on:
+  pull_request_target:
+    types: [opened, reopened, edited]
+
+permissions:
+  pull-requests: write
+  issues: read
+
+jobs:
+  guard:
+    name: Verify Issue Assignment
+    runs-on: ubuntu-latest
+    steps:
+      - name: Enforce linked & assigned issue for external contributors
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const pr = context.payload.pull_request;
+            const author = pr.user.login;
+            const assoc = pr.author_association;
+
+            // Allow repository owner, org members, and invited mentors/collaborators freely
+            if (["OWNER", "MEMBER", "COLLABORATOR"].includes(assoc)) {
+              core.info(`Skipping assignment guard for ${author} (${assoc}).`);
+              return;
+            }
+
+            const body = pr.body || "";
+            const match = body.match(/(?:fixes|closes|resolves)\s+#(\d+)/i);
+
+            async function rejectAndClose(reason) {
+              await github.rest.issues.createComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: pr.number,
+                body: [
+                  `Hi @${author}, thanks for your interest in Reservyn!`,
+                  ``,
+                  `${reason}`,
+                  ``,
+                  `Please review \`CONTRIBUTING.md\`, comment on an open issue to request assignment from a maintainer or mentor, and reopen or submit a new PR once assigned.`,
+                ].join("\n"),
+              });
+
+              await github.rest.pulls.update({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                pull_number: pr.number,
+                state: "closed",
+              });
+            }
+
+            if (!match) {
+              await rejectAndClose(
+                "This PR was automatically closed because it does not link an issue using `Fixes #<issue-number>` in the PR description."
+              );
+              return;
+            }
+
+            const issueNumber = Number(match[1]);
+            let issue;
+            try {
+              const res = await github.rest.issues.get({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: issueNumber,
+              });
+              issue = res.data;
+            } catch {
+              await rejectAndClose(
+                `This PR was automatically closed because linked issue #${issueNumber} could not be found.`
+              );
+              return;
+            }
+
+            const assignees = (issue.assignees || []).map((a) => a.login.toLowerCase());
+            if (!assignees.includes(author.toLowerCase())) {
+              await rejectAndClose(
+                `This PR was automatically closed because issue #${issueNumber} is not currently assigned to @${author}.`
+              );
+              return;
+            }
+
+            // Valid assigned PR: post friendly checklist reminder once on open
+            if (context.payload.action === "opened") {
+              await github.rest.issues.createComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: pr.number,
+                body: [
+                  `Hi @${author}, thanks for opening this PR for #${issueNumber}!`,
+                  ``,
+                  `A maintainer or mentor will review this during the next review window. Please make sure:`,
+                  `- The PR template checklist is filled out.`,
+                  `- All 5 CI checks (\`Lint\`, \`Format Check\`, \`Typecheck\`, \`Unit Tests\`, \`Build\`) pass.`,
+                ].join("\n"),
+              });
+            }
