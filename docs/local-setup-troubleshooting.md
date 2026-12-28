@@ -20,7 +20,7 @@ Copy-Item .env.example .env
 Keep `DATABASE_URL` in `.env` aligned with `docker-compose.yml`. The default local value is:
 
 ```env
-DATABASE_URL="postgresql://postgres:postgres@localhost:5432/reservyn?schema=public"
+DATABASE_URL="postgresql://reservyn:reservyn_dev@localhost:5432/reservyn?schema=public"
 ```
 
 Then generate the Prisma client and apply migrations:
@@ -44,7 +44,7 @@ The `postgres` service should be running and port `5432` should be published to 
 If PostgreSQL is installed directly, test the connection with `psql` when it is available:
 
 ```bash
-psql "postgresql://postgres:postgres@localhost:5432/reservyn"
+psql "postgresql://reservyn:reservyn_dev@localhost:5432/reservyn"
 ```
 
 Adjust the user, password, host, port and database name to match your `.env` file.
