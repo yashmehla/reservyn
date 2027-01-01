@@ -22,30 +22,30 @@ export default async function AuctionsPage({ searchParams }: AuctionsPageProps) 
           <h1 className="text-2xl font-semibold tracking-tight text-stone-950 sm:text-3xl">
             Active Auctions
           </h1>
-          <p className="mt-1 text-sm text-stone-600">
+          <p className="mt-1 text-sm text-stone-500">
             Showing {filteredLots.length} demo lots across India in INR.
           </p>
         </div>
         <Link
           href="/sell"
-          className="inline-flex w-fit items-center rounded-lg bg-stone-900 px-4 py-2 text-xs font-medium text-white transition hover:bg-stone-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-700"
+          className="inline-flex w-fit items-center rounded-md bg-stone-950 px-4 py-2 text-xs font-medium text-white transition-colors hover:bg-stone-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-stone-900"
         >
           List Your Item
         </Link>
       </div>
 
-      {/* Category Filter Pills */}
+      {/* Category Filter Tabs */}
       <div
         role="navigation"
         aria-label="Filter auctions by category"
-        className="mt-6 flex flex-wrap gap-2"
+        className="mt-6 flex flex-wrap gap-x-5 gap-y-2 border-b border-stone-200"
       >
         <Link
           href="/auctions"
-          className={`rounded-full px-3.5 py-1.5 text-xs font-medium transition ${
+          className={`border-b-2 pb-2.5 text-xs font-medium transition-colors ${
             activeCategory === "all"
-              ? "bg-stone-900 text-white"
-              : "border border-stone-200 bg-white text-stone-700 hover:bg-stone-100"
+              ? "border-stone-950 text-stone-950"
+              : "border-transparent text-stone-500 hover:text-stone-900"
           }`}
         >
           All Categories
@@ -54,10 +54,10 @@ export default async function AuctionsPage({ searchParams }: AuctionsPageProps) 
           <Link
             key={cat.slug}
             href={`/auctions?category=${cat.slug}`}
-            className={`rounded-full px-3.5 py-1.5 text-xs font-medium transition ${
+            className={`border-b-2 pb-2.5 text-xs font-medium transition-colors ${
               activeCategory === cat.slug
-                ? "bg-stone-900 text-white"
-                : "border border-stone-200 bg-white text-stone-700 hover:bg-stone-100"
+                ? "border-stone-950 text-stone-950"
+                : "border-transparent text-stone-500 hover:text-stone-900"
             }`}
           >
             {cat.name}
@@ -66,9 +66,12 @@ export default async function AuctionsPage({ searchParams }: AuctionsPageProps) 
       </div>
 
       {filteredLots.length === 0 ? (
-        <div className="mt-10 rounded-xl border border-stone-200 bg-white p-10 text-center">
+        <div className="mt-10 rounded-lg border border-stone-200 bg-white p-10 text-center">
           <p className="text-sm font-medium text-stone-900">No active lots in this category yet.</p>
-          <Link href="/auctions" className="mt-3 inline-block text-xs font-medium text-amber-800">
+          <Link
+            href="/auctions"
+            className="mt-3 inline-block text-xs font-medium text-stone-700 underline underline-offset-4"
+          >
             Reset filter
           </Link>
         </div>

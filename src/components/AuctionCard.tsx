@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { Clock, MapPin, ShieldCheck } from "lucide-react";
 import { DemoAuction } from "@/lib/auction/demo-data";
 import { formatINR } from "@/lib/auction/engine";
 
@@ -11,48 +10,47 @@ export function AuctionCard({ auction }: AuctionCardProps) {
   const reserveMet = auction.reservePrice === null || auction.currentPrice >= auction.reservePrice;
 
   return (
-    <article className="group flex flex-col justify-between rounded-xl border border-stone-200 bg-white p-5 transition hover:border-stone-400 hover:shadow-sm">
+    <article className="group flex flex-col justify-between rounded-lg border border-stone-200 bg-white p-5 transition-colors hover:border-stone-400">
       <div>
-        <div className="flex items-center justify-between gap-2 text-xs text-stone-500">
-          <span className="rounded-full bg-stone-100 px-2.5 py-0.5 font-medium text-stone-700">
-            {auction.category}
-          </span>
+        <div className="flex items-center justify-between gap-2 text-[11px] font-medium tracking-wider uppercase">
+          <span className="text-stone-500">{auction.category}</span>
           <span
-            className="inline-flex items-center gap-1 font-medium text-amber-800"
+            className="tabular-nums text-stone-700"
             aria-label={`Ends in ${auction.endsInHours} hours`}
           >
-            <Clock className="h-3.5 w-3.5" aria-hidden="true" />
             {auction.endsInHours}h left
           </span>
         </div>
 
-        <h3 className="mt-3 text-base font-semibold leading-snug text-stone-900 group-hover:text-amber-900">
+        <h3 className="mt-3 text-base font-medium leading-snug text-stone-950 group-hover:underline group-hover:decoration-stone-400 group-hover:underline-offset-4">
           <Link
             href={`/auctions/${auction.slug}`}
-            className="rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-700"
+            className="rounded-xs focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-stone-900"
           >
             {auction.title}
           </Link>
         </h3>
 
-        <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-stone-600">
+        <p className="mt-2 line-clamp-2 text-xs leading-relaxed text-stone-500">
           {auction.description}
         </p>
       </div>
 
-      <div className="mt-5 border-t border-stone-100 pt-4">
+      <div className="mt-6 border-t border-stone-100 pt-4">
         <div className="flex items-baseline justify-between gap-2">
           <div>
-            <p className="text-[11px] uppercase tracking-wider text-stone-500">Current Bid</p>
-            <p className="text-lg font-semibold text-stone-950">
+            <p className="text-[11px] font-medium tracking-wider text-stone-400 uppercase">
+              Current Bid
+            </p>
+            <p className="mt-0.5 text-lg font-semibold tabular-nums text-stone-950">
               {formatINR(auction.currentPrice)}
             </p>
           </div>
           <div className="text-right">
-            <p className="text-xs text-stone-600">{auction.bidCount} bids</p>
+            <p className="text-xs tabular-nums text-stone-600">{auction.bidCount} bids</p>
             <p
-              className={`text-[11px] font-medium ${
-                reserveMet ? "text-emerald-800" : "text-amber-800"
+              className={`mt-0.5 text-[11px] font-medium ${
+                reserveMet ? "text-stone-700" : "text-stone-500"
               }`}
             >
               {auction.reservePrice === null
@@ -64,17 +62,9 @@ export function AuctionCard({ auction }: AuctionCardProps) {
           </div>
         </div>
 
-        <div className="mt-3 flex items-center justify-between text-xs text-stone-500">
-          <span className="inline-flex items-center gap-1">
-            <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
-            {auction.city}
-          </span>
-          {auction.sellerVerified && (
-            <span className="inline-flex items-center gap-1 text-emerald-800">
-              <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
-              Verified Seller
-            </span>
-          )}
+        <div className="mt-3 flex items-center justify-between text-[11px] text-stone-400">
+          <span>{auction.city}</span>
+          {auction.sellerVerified && <span className="text-stone-500">Verified seller</span>}
         </div>
       </div>
     </article>

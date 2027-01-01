@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { ShieldCheck, Sparkles } from "lucide-react";
 import { applyProxyBid, formatINR, getBidIncrement, validateBid } from "@/lib/auction/engine";
 import { DemoBid } from "@/lib/auction/demo-data";
 
@@ -74,41 +73,33 @@ export function BidPanel({
   }
 
   return (
-    <div className="space-y-6">
-      <section
-        aria-label="Place a bid"
-        className="rounded-xl border border-stone-200 bg-white p-6 shadow-xs"
-      >
-        <div className="flex items-baseline justify-between gap-4">
+    <div className="space-y-5">
+      <section aria-label="Place a bid" className="rounded-lg border border-stone-200 bg-white p-6">
+        <div className="flex items-baseline justify-between gap-4 border-b border-stone-100 pb-4">
           <div>
-            <p className="text-xs font-medium uppercase tracking-wider text-stone-500">
+            <p className="text-[11px] font-medium tracking-wider text-stone-400 uppercase">
               Current Bid
             </p>
-            <p className="mt-1 text-3xl font-semibold tracking-tight text-stone-950">
+            <p className="mt-1 text-3xl font-semibold tracking-tight tabular-nums text-stone-950">
               {formatINR(currentPrice)}
             </p>
           </div>
           <div className="text-right">
-            <span
-              className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium ${
-                reserveMet ? "bg-emerald-50 text-emerald-800" : "bg-amber-50 text-amber-800"
-              }`}
-            >
-              <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+            <span className="inline-block border border-stone-200 bg-stone-50 px-2 py-0.5 text-[11px] font-medium tracking-wide text-stone-700 uppercase">
               {reservePrice === null
                 ? "No Reserve"
                 : reserveMet
                   ? "Reserve Met"
                   : "Reserve Not Met"}
             </span>
-            <p className="mt-1 text-xs text-stone-500">{bidCount} total bids</p>
+            <p className="mt-1.5 text-xs tabular-nums text-stone-500">{bidCount} total bids</p>
           </div>
         </div>
 
         <form onSubmit={handlePlaceBid} className="mt-5 space-y-3">
           <div>
             <label htmlFor="proxy-bid-amount" className="block text-xs font-medium text-stone-700">
-              Your Maximum Proxy Bid (INR)
+              Maximum Proxy Bid (INR)
             </label>
             <div className="mt-1.5 flex gap-2">
               <input
@@ -118,19 +109,20 @@ export function BidPanel({
                 step={100}
                 value={bidInput}
                 onChange={(e) => setBidInput(e.target.value)}
-                className="w-full rounded-lg border border-stone-300 bg-white px-3.5 py-2.5 text-sm font-medium text-stone-900 focus:border-amber-700 focus:outline-2 focus:outline-amber-700"
+                className="w-full rounded-md border border-stone-300 bg-white px-3.5 py-2.5 text-sm font-medium tabular-nums text-stone-950 focus:border-stone-900 focus:outline-2 focus:outline-stone-900"
                 required
               />
               <button
                 type="submit"
-                className="shrink-0 rounded-lg bg-stone-900 px-5 py-2.5 text-sm font-medium text-white transition hover:bg-stone-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-700"
+                className="shrink-0 rounded-md bg-stone-950 px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-stone-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-stone-900"
               >
                 Place Bid
               </button>
             </div>
-            <p className="mt-1.5 text-xs text-stone-500">
+            <p className="mt-2 text-xs text-stone-500">
               Minimum next bid: {formatINR(nextMinBid)} (increment{" "}
-              {formatINR(getBidIncrement(currentPrice))}). Anti-sniping extends closing by 2 mins.
+              {formatINR(getBidIncrement(currentPrice))}). Bids in the final 2 minutes extend
+              closing by 2 minutes.
             </p>
           </div>
 
@@ -138,9 +130,9 @@ export function BidPanel({
             <div
               role="status"
               aria-live="polite"
-              className={`rounded-lg border px-3.5 py-2.5 text-xs font-medium ${
+              className={`rounded-md border px-3.5 py-2.5 text-xs font-medium ${
                 feedback.type === "success"
-                  ? "border-emerald-200 bg-emerald-50 text-emerald-900"
+                  ? "border-stone-300 bg-stone-50 text-stone-900"
                   : "border-red-200 bg-red-50 text-red-900"
               }`}
             >
@@ -149,16 +141,15 @@ export function BidPanel({
           )}
         </form>
 
-        <div className="mt-4 flex items-center gap-2 rounded-lg bg-stone-50 px-3 py-2 text-xs text-stone-600">
-          <Sparkles className="h-3.5 w-3.5 shrink-0 text-amber-700" aria-hidden="true" />
-          <span>
-            Interactive local demo: powered by Reservyn&apos;s tested proxy bidding engine.
-          </span>
-        </div>
+        <p className="mt-4 border-t border-stone-100 pt-3 text-[11px] text-stone-400">
+          Local interactive demo powered by the Reservyn proxy bidding engine.
+        </p>
       </section>
 
-      <section aria-label="Bid history" className="rounded-xl border border-stone-200 bg-white p-6">
-        <h2 className="text-sm font-semibold text-stone-900">Recent Bid History</h2>
+      <section aria-label="Bid history" className="rounded-lg border border-stone-200 bg-white p-6">
+        <h2 className="text-xs font-semibold tracking-wider text-stone-900 uppercase">
+          Bid History
+        </h2>
         <ul className="mt-4 divide-y divide-stone-100">
           {bids.map((bid) => (
             <li key={bid.id} className="flex items-center justify-between py-2.5 text-sm">
@@ -169,7 +160,9 @@ export function BidPanel({
                   {bid.isProxyAutoBid ? " - Proxy auto-bid" : ""}
                 </p>
               </div>
-              <span className="font-semibold text-stone-900">{formatINR(bid.amount)}</span>
+              <span className="font-semibold tabular-nums text-stone-950">
+                {formatINR(bid.amount)}
+              </span>
             </li>
           ))}
         </ul>
