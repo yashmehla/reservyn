@@ -1,17 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 
 export function SignOutButton() {
-  const router = useRouter();
   const [loading, setLoading] = useState(false);
 
   async function handleSignOut() {
     setLoading(true);
     await fetch("/api/auth/logout", { method: "POST" });
-    router.refresh();
-    setLoading(false);
+    window.location.reload();
   }
 
   return (

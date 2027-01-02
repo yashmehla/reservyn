@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 import { DEMO_ACCOUNT_HINTS } from "@/lib/auth/demo-accounts";
 
 interface LoginFormProps {
@@ -10,7 +9,6 @@ interface LoginFormProps {
 }
 
 export function LoginForm({ nextPath }: LoginFormProps) {
-  const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -35,8 +33,8 @@ export function LoginForm({ nextPath }: LoginFormProps) {
         return;
       }
 
-      router.push(nextPath);
-      router.refresh();
+      // Full navigation ensures Server Components read the newly set HttpOnly cookie
+      window.location.assign(nextPath);
     } catch {
       setError("Network error while signing in.");
       setSubmitting(false);

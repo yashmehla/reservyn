@@ -1,28 +1,34 @@
-import { createHmac, randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
+import { createHash, createHmac, randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
 
-const globalForAuth = globalThis as unknown as {
-  ephemeralAuthSecret?: string;
-};
+let warnedMissingSecret = false;
 
 /**
  * Returns the HMAC signing key.
- * Uses AUTH_SECRET when configured (>= 32 chars). Falls back to an unpredictable
- * per-process secret in local/preview environments so no static key is ever hardcoded.
+ * Uses AUTH_SECRET when configured (>= 32 chars). Otherwise derives a
+ * deployment-consistent fallback from platform environment metadata so
+ * serverless routes (login, page SSR, API handlers) share the same key.
  */
 export function getAuthSecret(): string {
   const configured = process.env.AUTH_SECRET?.trim();
   if (configured && configured.length >= 32) {
     return configured;
   }
-  if (!globalForAuth.ephemeralAuthSecret) {
-    if (process.env.NODE_ENV === "production") {
-      console.warn(
-        "[Auth] AUTH_SECRET is missing or shorter than 32 chars; using ephemeral process secret."
-      );
-    }
-    globalForAuth.ephemeralAuthSecret = randomBytes(32).toString("hex");
+
+  if (process.env.NODE_ENV === "production" && !warnedMissingSecret) {
+    warnedMissingSecret = true;
+    console.warn(
+      "[Auth] AUTH_SECRET is missing or shorter than 32 chars; using deployment-scoped fallback secret."
+    );
   }
-  return globalForAuth.ephemeralAuthSecret;
+
+  const seed = [
+    process.env.VERCEL_PROJECT_ID ?? "",
+    process.env.VERCEL_URL ?? "",
+    process.env.DATABASE_URL ?? "",
+    "reservyn-demo-session-fallback",
+  ].join("|");
+
+  return createHash("sha256").update(seed).digest("hex");
 }
 
 export function hashPassword(password: string, salt?: string): string {
