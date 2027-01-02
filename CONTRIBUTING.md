@@ -8,10 +8,11 @@ Please read our [Code of Conduct](./CODE_OF_CONDUCT.md) before participating.
 
 ## How to Pick an Issue
 
-1. Browse the [Issues](https://github.com/yashmehla/reservyn/issues) tab and filter by labels such as `good first issue`, `help wanted`, or a track label (`auction-engine`, `design`, `documentation`, `testing`).
+1. Browse the [Issues](https://github.com/yashmehla/reservyn/issues) tab and filter by labels such as `woc-2027`, `good first issue`, `help wanted`, or a track label (`auction-engine`, `design`, `documentation`, `testing`).
 2. Read the issue description and linked docs carefully.
-3. Leave a short comment asking to be assigned or explaining your approach before starting work, so two contributors do not duplicate effort.
-4. Wait for a maintainer or track lead to assign you if the issue is complex. For small `good first issue` items, you can start right away after commenting.
+3. Comment `/assign` along with a brief implementation plan (which files you will update, your approach, and how you will test it) to get auto-assigned.
+4. **One active issue at a time:** Contributors may hold only one open assigned issue at a time. Comment `/unassign` on an assigned issue if you need to release it, and note that issues with no linked open PR receive a reminder after 3 days and are automatically unassigned after 5 days.
+5. **Daily PR limit:** Contributors may open at most 5 PRs per 24-hour window; additional PRs and unassigned PRs are closed automatically.
 
 ## Good First Issue Flow
 

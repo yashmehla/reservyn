@@ -1,0 +1,33 @@
+name: PR Merged Comment
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  pull-requests: write
+
+jobs:
+  comment-on-merge:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Post merge follow-up comment
+        uses: actions/github-script@v9
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            const res = await github.rest.repos.listPullRequestsAssociatedWithCommit({
+              owner,
+              repo,
+              commit_sha: context.sha,
+            });
+
+            const mergedPrs = res.data.filter((pr) => pr.merged_at);
+            for (const pr of mergedPrs) {
+              await github.rest.issues.createComment({
+                owner,
+                repo,
+                issue_number: pr.number,
+                body: "This PR has been merged into `main`. Feel free to pick up another open issue to work on next, and star the repository if you like the project.",
+              });
+            }

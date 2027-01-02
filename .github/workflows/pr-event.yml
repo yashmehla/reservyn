@@ -1,0 +1,15 @@
+name: PR Event
+
+on:
+  pull_request:
+    types: [opened, reopened, edited, synchronize]
+
+permissions:
+  contents: read
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Record PR event
+        run: echo "Triggered for PR ${{ github.event.pull_request.number }}"

@@ -1,0 +1,140 @@
+name: Issue Auto-Assign
+
+on:
+  issue_comment:
+    types: [created]
+
+permissions:
+  issues: write
+
+jobs:
+  auto-assign:
+    if: ${{ !github.event.issue.pull_request && github.event.issue.state == 'open' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Process /assign and /unassign commands
+        uses: actions/github-script@v9
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            const issue = context.payload.issue;
+            const comment = context.payload.comment;
+            const commenter = comment.user.login;
+            const body = comment.body || "";
+
+            if (comment.user.type === "Bot") {
+              return;
+            }
+
+            const hasUnassignCmd = /^\s*\/unassign\b/im.test(body);
+            if (hasUnassignCmd) {
+              const assignees = issue.assignees || [];
+              const commenterLower = commenter.toLowerCase();
+              const matched = assignees.find(
+                (a) => a.login.toLowerCase() === commenterLower
+              );
+              if (!matched) {
+                await github.rest.issues.createComment({
+                  owner,
+                  repo,
+                  issue_number: issue.number,
+                  body: `@${commenter}, you are not currently assigned to #${issue.number}.`,
+                });
+                return;
+              }
+              await github.rest.issues.removeAssignees({
+                owner,
+                repo,
+                issue_number: issue.number,
+                assignees: [matched.login],
+              });
+              await github.rest.issues.createComment({
+                owner,
+                repo,
+                issue_number: issue.number,
+                body: `Unassigned @${matched.login} from #${issue.number}.`,
+              });
+              return;
+            }
+
+            const hasAssignCmd = /^\s*\/assign\b/im.test(body);
+            if (!hasAssignCmd) {
+              return;
+            }
+
+            const assignees = issue.assignees || [];
+            if (assignees.length > 0) {
+              const commenterLower = commenter.toLowerCase();
+              const alreadySelf = assignees.some(
+                (a) => a.login.toLowerCase() === commenterLower
+              );
+              if (alreadySelf) {
+                await github.rest.issues.createComment({
+                  owner,
+                  repo,
+                  issue_number: issue.number,
+                  body: `@${commenter}, you are already assigned to #${issue.number}.`,
+                });
+              } else {
+                const assignedList = assignees.map((a) => `@${a.login}`).join(", ");
+                await github.rest.issues.createComment({
+                  owner,
+                  repo,
+                  issue_number: issue.number,
+                  body: `@${commenter}, #${issue.number} is already assigned to ${assignedList}.`,
+                });
+              }
+              return;
+            }
+
+            const openAssigned = await github.rest.issues.listForRepo({
+              owner,
+              repo,
+              state: "open",
+              assignee: commenter,
+              per_page: 20,
+            });
+            const activeIssues = openAssigned.data.filter((i) => !i.pull_request);
+            if (activeIssues.length > 0) {
+              const activeList = activeIssues.map((i) => `#${i.number}`).join(", ");
+              await github.rest.issues.createComment({
+                owner,
+                repo,
+                issue_number: issue.number,
+                body:
+                  `@${commenter}, you are already assigned to ${activeList}. ` +
+                  `Please complete or unassign your current issue before requesting another (1 active issue limit).`,
+              });
+              return;
+            }
+
+            const planText = body
+              .replace(/^\s*\/assign\b/gim, "")
+              .replace(/\s+/g, " ")
+              .trim();
+            const wordCount = planText ? planText.split(" ").filter(Boolean).length : 0;
+
+            if (planText.length < 40 || wordCount < 8) {
+              await github.rest.issues.createComment({
+                owner,
+                repo,
+                issue_number: issue.number,
+                body:
+                  `@${commenter}, please include a brief implementation plan along with \`/assign\` ` +
+                  `(e.g. which files you will update, how you plan to implement it, and how you will test it).`,
+              });
+              return;
+            }
+
+            await github.rest.issues.addAssignees({
+              owner,
+              repo,
+              issue_number: issue.number,
+              assignees: [commenter],
+            });
+            await github.rest.issues.createComment({
+              owner,
+              repo,
+              issue_number: issue.number,
+              body: `Assigned to @${commenter}.`,
+            });

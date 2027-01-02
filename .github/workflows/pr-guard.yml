@@ -1,97 +1,266 @@
-name: PR Guard & Contributor Checklist
+name: PR Assignment Guard
 
 on:
-  pull_request_target:
-    types: [opened, reopened]
+  workflow_run:
+    workflows: ["PR Event"]
+    types: [completed]
 
 permissions:
-  issues: write
   pull-requests: write
+  issues: read
 
 jobs:
   guard:
-    name: Verify Issue Assignment
+    if: ${{ github.event.workflow_run.event == 'pull_request' }}
     runs-on: ubuntu-latest
     steps:
-      - name: Enforce linked and assigned issue for external contributors
-        uses: actions/github-script@v7
+      - name: Check issue assignment, daily limit, labels, and scope
+        uses: actions/github-script@v9
         with:
           script: |
-            const pr = context.payload.pull_request;
-            const author = pr.user.login;
-            const assoc = pr.author_association;
+            const { owner, repo } = context.repo;
+            const run = context.payload.workflow_run;
+            let pr = null;
 
-            // Allow repository owner, org members, and invited mentors/collaborators freely
-            if (["OWNER", "MEMBER", "COLLABORATOR"].includes(assoc)) {
-              core.info("Skipping assignment guard for " + author + " (" + assoc + ").");
+            if (run.pull_requests && run.pull_requests.length > 0) {
+              pr = (
+                await github.rest.pulls.get({
+                  owner,
+                  repo,
+                  pull_number: run.pull_requests[0].number,
+                })
+              ).data;
+            } else {
+              const openPrs = await github.paginate(github.rest.pulls.list, {
+                owner,
+                repo,
+                state: "open",
+                per_page: 100,
+              });
+              pr = openPrs.find((p) => p.head.sha === run.head_sha) || null;
+            }
+
+            if (!pr || pr.state !== "open") {
+              core.info(`No open PR found for head SHA ${run.head_sha}; skipping.`);
               return;
             }
 
-            const body = pr.body || "";
-            const match = body.match(/(?:fixes|closes|resolves)\s+#(\d+)/i);
+            const prUser = pr.user.login;
+            const prUserLower = prUser.toLowerCase();
 
-            async function rejectAndClose(reason) {
-              await github.rest.issues.createComment({
-                owner: context.repo.owner,
-                repo: context.repo.repo,
-                issue_number: pr.number,
-                body: [
-                  "Hi @" + author + ", thanks for your interest in Reservyn!",
-                  "",
-                  reason,
-                  "",
-                  "Please review `CONTRIBUTING.md`, comment on an open issue to request assignment from a maintainer or mentor, and submit a PR once assigned.",
-                ].join("\n"),
+            // Allow repository owner, admins, mentors, and collaborators with write+ access
+            try {
+              const permRes = await github.rest.repos.getCollaboratorPermissionLevel({
+                owner,
+                repo,
+                username: prUser,
               });
+              const perm = permRes.data.permission;
+              if (["admin", "maintain", "write"].includes(perm)) {
+                core.info(`Allowing PR #${pr.number} from maintainer/collaborator @${prUser} (${perm}).`);
+                return;
+              }
+            } catch (err) {
+              core.info(`Permission lookup note for @${prUser}: ${err.message}`);
+            }
 
+            // Enforce max 5 PRs per contributor per rolling 24 hours
+            const DAILY_PR_LIMIT = 5;
+            const cutoffMs = Date.now() - 24 * 60 * 60 * 1000;
+            const recentList = await github.rest.pulls.list({
+              owner,
+              repo,
+              state: "all",
+              sort: "created",
+              direction: "desc",
+              per_page: 100,
+            });
+            const userRecentPrs = recentList.data
+              .filter(
+                (p) =>
+                  p.user &&
+                  p.user.login.toLowerCase() === prUserLower &&
+                  new Date(p.created_at).getTime() >= cutoffMs
+              )
+              .sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
+
+            const prCreatedMs = new Date(pr.created_at).getTime();
+            const prRank = userRecentPrs.findIndex((p) => p.number === pr.number);
+            if (
+              prCreatedMs >= cutoffMs &&
+              (prRank >= DAILY_PR_LIMIT || (prRank === -1 && userRecentPrs.length >= DAILY_PR_LIMIT))
+            ) {
+              await github.rest.issues.createComment({
+                owner,
+                repo,
+                issue_number: pr.number,
+                body:
+                  `Closing this PR automatically: @${prUser} has reached the daily limit of ${DAILY_PR_LIMIT} PRs per 24 hours.\n\n` +
+                  `Please wait until your 24-hour window resets before opening another PR.`,
+              });
               await github.rest.pulls.update({
-                owner: context.repo.owner,
-                repo: context.repo.repo,
+                owner,
+                repo,
                 pull_number: pr.number,
                 state: "closed",
               });
-            }
-
-            if (!match) {
-              await rejectAndClose(
-                "This PR was automatically closed because it does not link an issue using `Fixes #<issue-number>` in the PR description."
-              );
               return;
             }
 
-            const issueNumber = Number(match[1]);
-            let issue;
-            try {
-              const res = await github.rest.issues.get({
-                owner: context.repo.owner,
-                repo: context.repo.repo,
-                issue_number: issueNumber,
-              });
-              issue = res.data;
-            } catch {
-              await rejectAndClose(
-                "This PR was automatically closed because linked issue #" + issueNumber + " could not be found."
-              );
-              return;
+            const text = `${pr.title || ""}\n${pr.body || ""}`;
+            const issueNumbers = new Set();
+
+            const keywordRe = /\b(?:close|closes|closed|fix|fixes|fixed|resolve|resolves|resolved|ref|refs|related(?:\s+to)?|for|issue)\s*:?\s*#(\d+)\b/gi;
+            for (const match of text.matchAll(keywordRe)) {
+              issueNumbers.add(Number(match[1]));
             }
 
-            const assignees = (issue.assignees || []).map((a) => a.login.toLowerCase());
-            if (!assignees.includes(author.toLowerCase())) {
-              await rejectAndClose(
-                "This PR was automatically closed because issue #" + issueNumber + " is not currently assigned to @" + author + "."
-              );
-              return;
+            const relatedSection = text.match(/##\s*Related Issue[\s\S]*?(?=\n##|$)/i);
+            if (relatedSection) {
+              for (const match of relatedSection[0].matchAll(/#(\d+)\b/g)) {
+                issueNumbers.add(Number(match[1]));
+              }
             }
 
-            if (context.payload.action === "opened") {
+            if (issueNumbers.size === 0) {
               await github.rest.issues.createComment({
-                owner: context.repo.owner,
-                repo: context.repo.repo,
+                owner,
+                repo,
                 issue_number: pr.number,
-                body: [
-                  "Hi @" + author + ", thanks for opening this PR for #" + issueNumber + "!",
-                  "",
-                  "A maintainer or mentor will review this during the next review window. Please make sure the PR template checklist is filled out and all 5 CI checks pass.",
-                ].join("\n"),
+                body:
+                  `Closing this PR automatically: no linked issue was found in the PR title or description.\n\n` +
+                  `Please link your assigned issue (for example, \`Fixes #<issue-number>\`) before opening a PR.`,
+              });
+              await github.rest.pulls.update({
+                owner,
+                repo,
+                pull_number: pr.number,
+                state: "closed",
+              });
+              return;
+            }
+
+            const labelsToCopy = new Set();
+            const allowedLabels = new Set([
+              "woc-2027",
+              "good first issue",
+              "bug",
+              "documentation",
+              "enhancement",
+              "feature",
+              "testing",
+              "design",
+              "i18n",
+              "accessibility",
+              "auction-engine",
+              "live-rooms",
+              "payments",
+              "trust-and-safety",
+              "shipping",
+            ]);
+
+            for (const issueNumber of issueNumbers) {
+              let issue;
+              try {
+                issue = (
+                  await github.rest.issues.get({
+                    owner,
+                    repo,
+                    issue_number: issueNumber,
+                  })
+                ).data;
+              } catch (err) {
+                core.info(`Could not fetch #${issueNumber}: ${err.message}`);
+                continue;
+              }
+
+              if (issue.pull_request) continue;
+
+              for (const lbl of issue.labels || []) {
+                if (allowedLabels.has(lbl.name)) {
+                  labelsToCopy.add(lbl.name);
+                }
+              }
+
+              const assignees = (issue.assignees || []).map((a) => a.login.toLowerCase());
+
+              if (assignees.length === 0) {
+                await github.rest.issues.createComment({
+                  owner,
+                  repo,
+                  issue_number: pr.number,
+                  body:
+                    `Closing this PR automatically: issue #${issueNumber} is not assigned to @${prUser} (it is currently unassigned).\n\n` +
+                    `Please comment \`/assign\` with a brief implementation plan on #${issueNumber} first before submitting a PR.`,
+                });
+                await github.rest.pulls.update({
+                  owner,
+                  repo,
+                  pull_number: pr.number,
+                  state: "closed",
+                });
+                return;
+              }
+
+              if (!assignees.includes(prUserLower)) {
+                const assignedList = (issue.assignees || []).map((a) => `@${a.login}`).join(", ");
+                await github.rest.issues.createComment({
+                  owner,
+                  repo,
+                  issue_number: pr.number,
+                  body:
+                    `Closing this PR automatically: issue #${issueNumber} is currently assigned to ${assignedList}, not @${prUser}.\n\n` +
+                    `Please pick an unassigned issue and comment \`/assign\` with a brief implementation plan before submitting a PR.`,
+                });
+                await github.rest.pulls.update({
+                  owner,
+                  repo,
+                  pull_number: pr.number,
+                  state: "closed",
+                });
+                return;
+              }
+            }
+
+            const files = await github.paginate(github.rest.pulls.listFiles, {
+              owner,
+              repo,
+              pull_number: pr.number,
+              per_page: 100,
+            });
+
+            const sensitivePaths = [
+              /^\.github\//i,
+              /^package(-lock)?\.json$/i,
+              /^prisma\/schema\.prisma$/i,
+              /^Dockerfile$/i,
+              /^\.dockerignore$/i,
+              /^docker-compose/i,
+              /^\.env/i,
+              /^LICENSE/i,
+              /^next\.config\./i,
+            ];
+            const flaggedFiles = files.filter((f) =>
+              sensitivePaths.some((re) => re.test(f.filename))
+            );
+
+            const existingLabels = new Set((pr.labels || []).map((l) => l.name));
+            if (flaggedFiles.length > 0) {
+              labelsToCopy.add("needs-maintainer-review");
+            }
+            const missingLabels = [...labelsToCopy].filter((l) => !existingLabels.has(l));
+            if (missingLabels.length > 0) {
+              await github.rest.issues.addLabels({
+                owner,
+                repo,
+                issue_number: pr.number,
+                labels: missingLabels,
               });
             }
+
+            core.info(
+              `PR #${pr.number} by @${prUser} passed assignment guard` +
+                (flaggedFiles.length > 0
+                  ? ` (flagged ${flaggedFiles.length} sensitive file(s)).`
+                  : ".")
+            );
