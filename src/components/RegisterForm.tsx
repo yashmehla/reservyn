@@ -2,14 +2,12 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 
 interface RegisterFormProps {
   nextPath: string;
 }
 
 export function RegisterForm({ nextPath }: RegisterFormProps) {
-  const router = useRouter();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [city, setCity] = useState("");
@@ -44,8 +42,7 @@ export function RegisterForm({ nextPath }: RegisterFormProps) {
         return;
       }
 
-      router.push(nextPath);
-      router.refresh();
+      window.location.assign(nextPath);
     } catch {
       setError("Network error while creating account.");
       setSubmitting(false);
