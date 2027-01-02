@@ -1,28 +1,39 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
-import { applyProxyBid, formatINR, getBidIncrement, validateBid } from "@/lib/auction/engine";
+import { formatINR, getBidIncrement } from "@/lib/auction/engine";
 import { DemoBid } from "@/lib/auction/demo-data";
 
 interface BidPanelProps {
+  slug: string;
+  sellerName: string;
   initialCurrentPrice: number;
   initialMaxBid: number;
   reservePrice: number | null;
   initialBidCount: number;
   initialBids: DemoBid[];
+  currentUser: {
+    name: string;
+    role: string;
+  } | null;
 }
 
 export function BidPanel({
+  slug,
+  sellerName,
   initialCurrentPrice,
   initialMaxBid,
   reservePrice,
   initialBidCount,
   initialBids,
+  currentUser,
 }: BidPanelProps) {
   const [currentPrice, setCurrentPrice] = useState(initialCurrentPrice);
   const [currentMaxBid, setCurrentMaxBid] = useState(initialMaxBid);
   const [bidCount, setBidCount] = useState(initialBidCount);
   const [bids, setBids] = useState<DemoBid[]>(initialBids);
+  const [submitting, setSubmitting] = useState(false);
   const [feedback, setFeedback] = useState<{ type: "success" | "error"; text: string } | null>(
     null
   );
@@ -31,45 +42,80 @@ export function BidPanel({
   const [bidInput, setBidInput] = useState(String(nextMinBid));
 
   const reserveMet = reservePrice === null || currentPrice >= reservePrice;
+  const isOwnLot =
+    currentUser !== null &&
+    currentUser.name.trim().toLowerCase() === sellerName.trim().toLowerCase();
 
-  function handlePlaceBid(e: React.FormEvent) {
+  async function handlePlaceBid(e: React.FormEvent) {
     e.preventDefault();
-    const parsed = Number(bidInput);
-    const validation = validateBid(currentPrice, parsed, reservePrice);
+    setFeedback(null);
+    setSubmitting(true);
 
-    if (!validation.valid) {
+    try {
+      const res = await fetch(`/api/auctions/${encodeURIComponent(slug)}/bids`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          amount: Number(bidInput),
+          currentPrice,
+          currentMaxBid,
+        }),
+      });
+
+      const data = (await res.json()) as {
+        error?: string;
+        leader?: "new" | "existing";
+        bidderName?: string;
+        newCurrentPrice?: number;
+        newMaxBid?: number;
+        isProxyAutoBid?: boolean;
+      };
+
+      if (
+        !res.ok ||
+        typeof data.newCurrentPrice !== "number" ||
+        typeof data.newMaxBid !== "number"
+      ) {
+        setFeedback({
+          type: "error",
+          text: data.error ?? "Unable to place bid.",
+        });
+        setSubmitting(false);
+        return;
+      }
+
+      setCurrentPrice(data.newCurrentPrice);
+      setCurrentMaxBid(data.newMaxBid);
+      setBidCount((c) => c + 1);
+
+      const newEntry: DemoBid = {
+        id: `local-${Date.now()}`,
+        bidderName: data.bidderName ?? currentUser?.name ?? "Bidder",
+        amount: data.newCurrentPrice,
+        createdAt: "Just now",
+        isProxyAutoBid: data.isProxyAutoBid,
+      };
+
+      setBids((prev) => [newEntry, ...prev]);
+
+      const updatedNextMin = data.newCurrentPrice + getBidIncrement(data.newCurrentPrice);
+      setBidInput(String(updatedNextMin));
+
+      setFeedback({
+        type: "success",
+        text:
+          data.leader === "new"
+            ? `You lead at ${formatINR(data.newCurrentPrice)} (proxy max ${formatINR(data.newMaxBid)}).`
+            : `Outbid by an existing proxy bid. Current price is now ${formatINR(data.newCurrentPrice)}.`,
+      });
+    } catch {
       setFeedback({
         type: "error",
-        text: validation.reason ?? "Please enter a valid whole-rupee bid.",
+        text: "Network error while submitting bid.",
       });
-      return;
+    } finally {
+      setSubmitting(false);
     }
-
-    const proxy = applyProxyBid(currentPrice, currentMaxBid, parsed);
-    setCurrentPrice(proxy.newCurrentPrice);
-    setCurrentMaxBid(proxy.newMaxBid);
-    setBidCount((c) => c + 1);
-
-    const newEntry: DemoBid = {
-      id: `local-${Date.now()}`,
-      bidderName: proxy.leader === "new" ? "You (Demo)" : "Existing Proxy Leader",
-      amount: proxy.newCurrentPrice,
-      createdAt: "Just now",
-      isProxyAutoBid: proxy.leader === "existing",
-    };
-
-    setBids((prev) => [newEntry, ...prev]);
-
-    const updatedNextMin = proxy.newCurrentPrice + getBidIncrement(proxy.newCurrentPrice);
-    setBidInput(String(updatedNextMin));
-
-    setFeedback({
-      type: "success",
-      text:
-        proxy.leader === "new"
-          ? `You lead at ${formatINR(proxy.newCurrentPrice)} (proxy max ${formatINR(proxy.newMaxBid)}).`
-          : `Outbid by an existing proxy bid. Current price is now ${formatINR(proxy.newCurrentPrice)}.`,
-    });
   }
 
   return (
@@ -96,53 +142,80 @@ export function BidPanel({
           </div>
         </div>
 
-        <form onSubmit={handlePlaceBid} className="mt-5 space-y-3">
-          <div>
-            <label htmlFor="proxy-bid-amount" className="block text-xs font-medium text-stone-700">
-              Maximum Proxy Bid (INR)
-            </label>
-            <div className="mt-1.5 flex gap-2">
-              <input
-                id="proxy-bid-amount"
-                type="number"
-                min={nextMinBid}
-                step={100}
-                value={bidInput}
-                onChange={(e) => setBidInput(e.target.value)}
-                className="w-full rounded-md border border-stone-300 bg-white px-3.5 py-2.5 text-sm font-medium tabular-nums text-stone-950 focus:border-stone-900 focus:outline-2 focus:outline-stone-900"
-                required
-              />
-              <button
-                type="submit"
-                className="shrink-0 rounded-md bg-stone-950 px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-stone-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-stone-900"
-              >
-                Place Bid
-              </button>
-            </div>
-            <p className="mt-2 text-xs text-stone-500">
-              Minimum next bid: {formatINR(nextMinBid)} (increment{" "}
-              {formatINR(getBidIncrement(currentPrice))}). Bids in the final 2 minutes extend
-              closing by 2 minutes.
+        {!currentUser ? (
+          <div className="mt-5 space-y-3 rounded-md border border-stone-200 bg-stone-50 p-4">
+            <p className="text-xs font-medium text-stone-900">Sign in required to bid</p>
+            <p className="text-xs leading-relaxed text-stone-600">
+              Anonymous bidding is disabled. Sign in with a verified account to place a proxy bid.
             </p>
-          </div>
-
-          {feedback && (
-            <div
-              role="status"
-              aria-live="polite"
-              className={`rounded-md border px-3.5 py-2.5 text-xs font-medium ${
-                feedback.type === "success"
-                  ? "border-stone-300 bg-stone-50 text-stone-900"
-                  : "border-red-200 bg-red-50 text-red-900"
-              }`}
+            <Link
+              href={`/login?next=${encodeURIComponent(`/auctions/${slug}`)}`}
+              className="inline-block rounded-md bg-stone-950 px-4 py-2 text-xs font-medium text-white transition-colors hover:bg-stone-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-stone-900"
             >
-              {feedback.text}
+              Sign In to Bid
+            </Link>
+          </div>
+        ) : isOwnLot ? (
+          <div className="mt-5 rounded-md border border-stone-200 bg-stone-50 p-4 text-xs text-stone-600">
+            Signed in as <strong className="text-stone-900">{currentUser.name}</strong>. Sellers
+            cannot bid on their own auction lot.
+          </div>
+        ) : (
+          <form onSubmit={handlePlaceBid} className="mt-5 space-y-3">
+            <div>
+              <div className="flex items-center justify-between gap-2">
+                <label
+                  htmlFor="proxy-bid-amount"
+                  className="block text-xs font-medium text-stone-700"
+                >
+                  Maximum Proxy Bid (INR)
+                </label>
+                <span className="text-[11px] text-stone-500">Bidding as {currentUser.name}</span>
+              </div>
+              <div className="mt-1.5 flex gap-2">
+                <input
+                  id="proxy-bid-amount"
+                  type="number"
+                  min={nextMinBid}
+                  step={100}
+                  value={bidInput}
+                  onChange={(e) => setBidInput(e.target.value)}
+                  className="w-full rounded-md border border-stone-300 bg-white px-3.5 py-2.5 text-sm font-medium tabular-nums text-stone-950 focus:border-stone-900 focus:outline-2 focus:outline-stone-900"
+                  required
+                />
+                <button
+                  type="submit"
+                  disabled={submitting}
+                  className="shrink-0 rounded-md bg-stone-950 px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-stone-800 disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-stone-900"
+                >
+                  {submitting ? "Placing..." : "Place Bid"}
+                </button>
+              </div>
+              <p className="mt-2 text-xs text-stone-500">
+                Minimum next bid: {formatINR(nextMinBid)} (increment{" "}
+                {formatINR(getBidIncrement(currentPrice))}). Bids in the final 2 minutes extend
+                closing by 2 minutes.
+              </p>
             </div>
-          )}
-        </form>
+
+            {feedback && (
+              <div
+                role="status"
+                aria-live="polite"
+                className={`rounded-md border px-3.5 py-2.5 text-xs font-medium ${
+                  feedback.type === "success"
+                    ? "border-stone-300 bg-stone-50 text-stone-900"
+                    : "border-red-200 bg-red-50 text-red-900"
+                }`}
+              >
+                {feedback.text}
+              </div>
+            )}
+          </form>
+        )}
 
         <p className="mt-4 border-t border-stone-100 pt-3 text-[11px] text-stone-400">
-          Local interactive demo powered by the Reservyn proxy bidding engine.
+          Server-verified session and proxy bidding engine.
         </p>
       </section>
 

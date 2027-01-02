@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { BidPanel } from "@/components/BidPanel";
 import { DEMO_AUCTIONS, getAuctionBySlug } from "@/lib/auction/demo-data";
 import { formatINR } from "@/lib/auction/engine";
+import { getSession } from "@/lib/auth/session";
 
 interface AuctionDetailPageProps {
   params: Promise<{ slug: string }>;
@@ -19,6 +20,8 @@ export default async function AuctionDetailPage({ params }: AuctionDetailPagePro
   if (!auction) {
     notFound();
   }
+
+  const session = await getSession();
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
@@ -84,11 +87,21 @@ export default async function AuctionDetailPage({ params }: AuctionDetailPagePro
         {/* Right: Interactive Bidding Panel & History */}
         <div className="lg:col-span-5">
           <BidPanel
+            slug={auction.slug}
+            sellerName={auction.sellerName}
             initialCurrentPrice={auction.currentPrice}
             initialMaxBid={auction.currentMaxBid}
             reservePrice={auction.reservePrice}
             initialBidCount={auction.bidCount}
             initialBids={auction.bids}
+            currentUser={
+              session
+                ? {
+                    name: session.name,
+                    role: session.role,
+                  }
+                : null
+            }
           />
         </div>
       </div>
