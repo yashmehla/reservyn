@@ -148,12 +148,20 @@ export function BidPanel({
             <p className="text-xs leading-relaxed text-stone-600">
               Anonymous bidding is disabled. Sign in with a verified account to place a proxy bid.
             </p>
-            <Link
-              href={`/login?next=${encodeURIComponent(`/auctions/${slug}`)}`}
-              className="inline-block rounded-md bg-stone-950 px-4 py-2 text-xs font-medium text-white transition-colors hover:bg-stone-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-stone-900"
-            >
-              Sign In to Bid
-            </Link>
+            <div className="flex flex-wrap gap-2">
+              <Link
+                href={`/login?next=${encodeURIComponent(`/auctions/${slug}`)}`}
+                className="inline-block rounded-md bg-stone-950 px-4 py-2 text-xs font-medium text-white transition-colors hover:bg-stone-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-stone-900"
+              >
+                Sign In to Bid
+              </Link>
+              <Link
+                href={`/register?next=${encodeURIComponent(`/auctions/${slug}`)}`}
+                className="inline-block rounded-md border border-stone-300 bg-white px-4 py-2 text-xs font-medium text-stone-800 transition-colors hover:border-stone-400 hover:bg-stone-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-stone-900"
+              >
+                Create Account
+              </Link>
+            </div>
           </div>
         ) : isOwnLot ? (
           <div className="mt-5 rounded-md border border-stone-200 bg-stone-50 p-4 text-xs text-stone-600">

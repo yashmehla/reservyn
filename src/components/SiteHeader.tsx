@@ -51,12 +51,20 @@ export async function SiteHeader() {
               <SignOutButton />
             </>
           ) : (
-            <Link
-              href="/login"
-              className="rounded-md border border-stone-300 bg-white px-3 py-1.5 text-xs font-medium text-stone-800 transition-colors hover:border-stone-400 hover:bg-stone-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-stone-900 sm:text-sm"
-            >
-              Sign In
-            </Link>
+            <>
+              <Link
+                href="/login"
+                className="rounded-md border border-stone-300 bg-white px-3 py-1.5 text-xs font-medium text-stone-800 transition-colors hover:border-stone-400 hover:bg-stone-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-stone-900 sm:text-sm"
+              >
+                Sign In
+              </Link>
+              <Link
+                href="/register"
+                className="hidden rounded-md border border-stone-300 bg-white px-3 py-1.5 text-xs font-medium text-stone-800 transition-colors hover:border-stone-400 hover:bg-stone-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-stone-900 sm:inline-block sm:text-sm"
+              >
+                Sign Up
+              </Link>
+            </>
           )}
           <Link
             href="/sell"
