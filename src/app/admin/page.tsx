@@ -1,3 +1,6 @@
+import Link from "next/link";
+import { getSession } from "@/lib/auth/session";
+
 const SAMPLE_REPORTS = [
   {
     id: "rep-101",
@@ -13,7 +16,33 @@ const SAMPLE_REPORTS = [
   },
 ];
 
-export default function AdminModerationPage() {
+export default async function AdminModerationPage() {
+  const session = await getSession();
+
+  if (!session || session.role !== "ADMIN") {
+    return (
+      <div className="mx-auto max-w-3xl px-4 py-14 sm:px-6">
+        <p className="text-[11px] font-medium tracking-[0.14em] text-stone-400 uppercase">
+          Restricted Area
+        </p>
+        <h1 className="mt-2 text-2xl font-semibold tracking-tight text-stone-950">
+          Moderator Access Required
+        </h1>
+        <p className="mt-2 text-sm text-stone-600">
+          {session
+            ? `Signed in as ${session.name} (${session.role}). Only ADMIN accounts can access the moderation queue.`
+            : "Please sign in with a Moderator (ADMIN) account to view reports and audit logs."}
+        </p>
+        <Link
+          href="/login?next=/admin"
+          className="mt-6 inline-block rounded-md bg-stone-950 px-4 py-2 text-xs font-medium text-white transition-colors hover:bg-stone-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-stone-900"
+        >
+          Sign In as Moderator
+        </Link>
+      </div>
+    );
+  }
+
   return (
     <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
       <h1 className="text-2xl font-semibold tracking-tight text-stone-950 sm:text-3xl">

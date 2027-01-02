@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { getSession } from "@/lib/auth/session";
+import { SignOutButton } from "./SignOutButton";
 
 const NAV_LINKS = [
   { href: "/auctions", label: "Auctions" },
@@ -7,7 +9,9 @@ const NAV_LINKS = [
   { href: "/admin", label: "Moderation" },
 ];
 
-export function SiteHeader() {
+export async function SiteHeader() {
+  const session = await getSession();
+
   return (
     <header className="sticky top-0 z-40 border-b border-stone-200 bg-[#faf9f6]/95 backdrop-blur">
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3.5 sm:px-6">
@@ -36,12 +40,24 @@ export function SiteHeader() {
         </nav>
 
         <div className="flex items-center gap-2.5">
-          <Link
-            href="/watchlist"
-            className="rounded-md border border-stone-300 bg-white px-3 py-1.5 text-xs font-medium text-stone-800 transition-colors hover:border-stone-400 hover:bg-stone-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-stone-900 sm:text-sm"
-          >
-            Watchlist
-          </Link>
+          {session ? (
+            <>
+              <span className="hidden text-xs text-stone-600 sm:inline">
+                {session.name}{" "}
+                <span className="text-[10px] font-medium tracking-wider text-stone-400 uppercase">
+                  ({session.role})
+                </span>
+              </span>
+              <SignOutButton />
+            </>
+          ) : (
+            <Link
+              href="/login"
+              className="rounded-md border border-stone-300 bg-white px-3 py-1.5 text-xs font-medium text-stone-800 transition-colors hover:border-stone-400 hover:bg-stone-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-stone-900 sm:text-sm"
+            >
+              Sign In
+            </Link>
+          )}
           <Link
             href="/sell"
             className="rounded-md bg-stone-950 px-3.5 py-1.5 text-xs font-medium text-white transition-colors hover:bg-stone-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-stone-900 sm:text-sm"
