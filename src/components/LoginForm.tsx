@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { DEMO_ACCOUNT_HINTS } from "@/lib/auth/demo-accounts";
@@ -103,6 +104,16 @@ export function LoginForm({ nextPath }: LoginFormProps) {
           {submitting ? "Signing in..." : "Sign In"}
         </button>
       </form>
+
+      <p className="text-center text-xs text-stone-500">
+        New to Reservyn?{" "}
+        <Link
+          href={`/register?next=${encodeURIComponent(nextPath)}`}
+          className="font-medium text-stone-900 underline decoration-stone-300 underline-offset-4 hover:decoration-stone-900"
+        >
+          Create an account
+        </Link>
+      </p>
 
       <section
         aria-label="Demo accounts"

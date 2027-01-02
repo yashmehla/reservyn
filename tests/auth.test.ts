@@ -9,7 +9,7 @@ import {
 import { checkRateLimit, clearRateLimitBuckets } from "../src/lib/auth/rate-limit";
 import { canPlaceBidOnLot, createSessionToken, parseSessionToken } from "../src/lib/auth/session";
 import { DEMO_ACCOUNT_HINTS } from "../src/lib/auth/demo-accounts";
-import { authenticateDemoUser } from "../src/lib/auth/users";
+import { authenticateDemoUser, clearRegisteredUsers, registerUser } from "../src/lib/auth/users";
 
 describe("auth crypto & password hashing", () => {
   it("hashes and verifies passwords with per-hash salts", () => {
@@ -129,5 +129,53 @@ describe("sliding-window rate limiter", () => {
     expect(blocked.retryAfterSeconds).toBeGreaterThan(0);
 
     expect(checkRateLimit("login:1.2.3.4", 2, 60_000, t0 + 61_000).allowed).toBe(true);
+  });
+});
+
+describe("user registration", () => {
+  beforeEach(() => {
+    clearRegisteredUsers();
+  });
+
+  it("registers a new buyer or seller and authenticates them", () => {
+    const res = registerUser({
+      name: "Ananya Sharma",
+      email: "ananya@example.com",
+      city: "Pune",
+      role: "SELLER",
+      password: "Password123",
+    });
+
+    expect(res.ok).toBe(true);
+    if (res.ok) {
+      expect(res.user.role).toBe("SELLER");
+      expect(authenticateDemoUser("ananya@example.com", "Password123")?.id).toBe(res.user.id);
+    }
+  });
+
+  it("rejects duplicate emails, weak passwords, and invalid emails", () => {
+    expect(
+      registerUser({
+        name: "Rohan Duplicate",
+        email: DEMO_ACCOUNT_HINTS[0].email,
+        password: "Password123",
+      })
+    ).toEqual({ ok: false, status: 409, error: "An account with this email already exists." });
+
+    expect(
+      registerUser({
+        name: "Weak Pass",
+        email: "weak@example.com",
+        password: "short",
+      }).ok
+    ).toBe(false);
+
+    expect(
+      registerUser({
+        name: "Bad Email",
+        email: "not-an-email",
+        password: "Password123",
+      }).ok
+    ).toBe(false);
   });
 });
