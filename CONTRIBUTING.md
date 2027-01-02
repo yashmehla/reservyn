@@ -6,9 +6,9 @@ If you enjoy the project or plan to contribute, please **star the repository** o
 
 Please read our [Code of Conduct](./CODE_OF_CONDUCT.md) before participating.
 
-## How to Pick an Issue
+## How to Pick an Issue (ECWoC 2027)
 
-1. Browse the [Issues](https://github.com/yashmehla/reservyn/issues) tab and filter by labels such as `woc-2027`, `good first issue`, `help wanted`, or a track label (`auction-engine`, `design`, `documentation`, `testing`).
+1. Browse the [Issues](https://github.com/yashmehla/reservyn/issues) tab and filter by `woc-2027` along with `good first issue`, `help wanted`, or a track label (`auction-engine`, `design`, `documentation`, `testing`).
 2. Read the issue description and linked docs carefully.
 3. Comment `/assign` along with a brief implementation plan (which files you will update, your approach, and how you will test it) to get auto-assigned.
 4. **One active issue at a time:** Contributors may hold only one open assigned issue at a time. Comment `/unassign` on an assigned issue if you need to release it, and note that issues with no linked open PR receive a reminder after 3 days and are automatically unassigned after 5 days.

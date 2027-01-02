@@ -3,7 +3,7 @@
 > **Where valuable things find their next owner.**
 
 [![License: AGPL v3](https://img.shields.io/badge/License-AGPLv3-blue.svg)](./LICENSE)
-[![Winter of Code](https://img.shields.io/badge/Winter%20of%20Code-Contributor%20Friendly-emerald.svg)](#winter-of-code-contributor-note)
+[![ECWoC 2027](https://img.shields.io/badge/ECWoC%202027-Contributor%20Friendly-emerald.svg)](#ecwoc-2027-contributor-note)
 [![CI](https://github.com/yashmehla/reservyn/actions/workflows/ci.yml/badge.svg)](https://github.com/yashmehla/reservyn/actions/workflows/ci.yml)
 [![PRs Welcome](https://img.shields.io/badge/PRs-Welcome-brightgreen.svg)](./CONTRIBUTING.md)
 
@@ -151,9 +151,9 @@ Reservyn is structured so large cohorts of contributors can work in parallel wit
 - **Phase 2 - Live Rooms, Payments & Shipping**: WebSocket/Redis realtime bidding, Razorpay/UPI escrow-style holding, courier tracking webhooks, automated outbid notifications.
 - **Phase 3 - Authentication & Private Sales**: KYC/seller verification, Aadhaar/PAN-safe onboarding flows, private invite-only auctions, sold-price analytics.
 
-## Winter of Code Contributor Note
+## ECWoC 2027 Contributor Note
 
-Welcome Winter of Code contributors! If you are interested in building with us, please **star the repository** to follow updates and help others discover Reservyn. Look for issues labeled `good first issue` and `help wanted`. Before claiming an issue, read [CONTRIBUTING.md](./CONTRIBUTING.md) and [docs/architecture.md](./docs/architecture.md). Changes to bidding math, money handling, auction closing, or disputes require unit tests and maintainer review.
+Welcome ECWoC 2027 contributors! If you are interested in building with us, please **star the repository** to follow updates and help others discover Reservyn. Look for issues labeled `woc-2027` alongside `good first issue` and `help wanted`, and comment `/assign` with a brief implementation plan on an unassigned issue to get auto-assigned (1 active issue limit; unassigned PRs and PRs beyond 5 per 24 hours are closed automatically). Before starting, read [CONTRIBUTING.md](./CONTRIBUTING.md) and [docs/architecture.md](./docs/architecture.md). Changes to bidding math, money handling, auction closing, or disputes require unit tests and maintainer review.
 
 ## License
 
